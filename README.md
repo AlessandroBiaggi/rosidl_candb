@@ -1,5 +1,7 @@
 # rosidl_candb
 
+[![CI](https://github.com/AlessandroBiaggi/rosidl_candb/actions/workflows/ci.yml/badge.svg)](https://github.com/AlessandroBiaggi/rosidl_candb/actions/workflows/ci.yml)
+
 `rosidl_candb` converts CAN database files to ROS 2 interfaces.
 It reads a database with cantools, writes ROS IDL messages, and generates C
 and C++ code that packs and unpacks CAN frames.
