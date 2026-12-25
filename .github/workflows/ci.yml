@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: ROS ${{ matrix.ros_distro }}, cantools ${{ matrix.cantools_version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each distro is run with the cantools release that rosdep installs at
+        # image build time (system, unpinned) and with a pinned release. The
+        # pinned release is the newest one the distro's Python accepts:
+        # cantools 46.0.0 needs Python 3.11 or newer, so humble (3.10) pins
+        # 45.4.0 and jazzy (3.12) pins 46.0.0.
+        include:
+          - ros_distro: humble
+            cantools_version: system
+          - ros_distro: humble
+            cantools_version: "45.4.0"
+          - ros_distro: jazzy
+            cantools_version: system
+          - ros_distro: jazzy
+            cantools_version: "46.0.0"
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Build the test image
+        run: |
+          docker build \
+            --file .github/ci/Dockerfile \
+            --build-arg ROS_DISTRO="${{ matrix.ros_distro }}" \
+            --build-arg CANTOOLS_VERSION="${{ matrix.cantools_version }}" \
+            --tag "rosidl-candb-ci:${{ matrix.ros_distro }}-${{ matrix.cantools_version }}" \
+            .
+
+      - name: Build the workspace and run the tests
+        run: docker run --rm "rosidl-candb-ci:${{ matrix.ros_distro }}-${{ matrix.cantools_version }}"

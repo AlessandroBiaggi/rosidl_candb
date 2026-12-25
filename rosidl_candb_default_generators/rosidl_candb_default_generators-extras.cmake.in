@@ -1,4 +1,4 @@
-# Copyright 2015 Open Source Robotics Foundation, Inc.
+# Copyright 2026 Alessandro Biaggi
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -12,14 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from ament_copyright.main import main
-import pytest
+# generated from rosidl_candb_default_generators/rosidl_candb_default_generators-extras.cmake.in
 
-
-# Remove the `skip` decorator once the source file(s) have a copyright header
-@pytest.mark.skip(reason='No copyright header has been placed in the generated source file.')
-@pytest.mark.copyright
-@pytest.mark.linter
-def test_copyright():
-    rc = main(argv=['.', 'test'])
-    assert rc == 0, 'Found errors'
+# A generator only takes part in rosidl_candb_generate_interfaces() once its
+# own package extras have run ament_register_extension(), so this package has to
+# find each of them: finding this one package is then enough for a consumer.
+find_package(rosidl_candb_cmake REQUIRED)
+find_package(rosidl_candb_generator_c REQUIRED)
+find_package(rosidl_candb_generator_cpp REQUIRED)

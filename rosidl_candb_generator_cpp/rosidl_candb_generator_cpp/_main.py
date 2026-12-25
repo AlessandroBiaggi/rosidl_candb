@@ -1,3 +1,17 @@
+# Copyright 2026 Alessandro Biaggi
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 from typing import List
 
 import argparse
@@ -103,9 +117,11 @@ def generate_main(args: argparse.Namespace, arguments: dict) -> int:
                 strict=arguments.get('strict', False),
             )
 
-            assert all([f.is_file() for f in generated_files]), \
-                f"Error generating C++ code for {interface_tuple}: not all files were generated " \
-                f"({', '.join([f for f in generated_files if not f.is_file()])})"
+            missing_files = [f for f in generated_files if not f.is_file()]
+            if missing_files:
+                raise RuntimeError(
+                    f"Error generating C++ code for {interface_tuple}: not all "
+                    f"files were generated ({', '.join(map(str, missing_files))})")
         except Exception as e:
             raise RuntimeError(f"Error generating C++ code for {interface_tuple}") from e
 

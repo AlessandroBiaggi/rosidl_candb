@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+
+<!--
+  Copyright 2026 Alessandro Biaggi
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+
+<package format="3">
+  <name>rosidl_candb_tests</name>
+  <version>0.1.0</version>
+  <description>Fixture database and generated-code tests for rosidl_candb.</description>
+  <maintainer email="alessandro.biaggi@example.com">Alessandro Biaggi</maintainer>
+  <license>Apache-2.0</license>
+  <url type="repository">https://github.com/AlessandroBiaggi/rosidl_candb</url>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <build_depend>rosidl_candb_default_generators</build_depend>
+
+  <test_depend>ament_cmake_gtest</test_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>python3-cantools-pip</test_depend>
+  <test_depend>rosidl_candb_adapter</test_depend>
+  <test_depend>rosidl_candb_generator_base</test_depend>
+  <test_depend>rosidl_candb_generator_c</test_depend>
+  <test_depend>rosidl_candb_generator_cpp</test_depend>
+  <test_depend>rosidl_candb_pycommon</test_depend>
+
+  <depend>std_msgs</depend>
+
+  <member_of_group>rosidl_candb_interface_packages</member_of_group>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

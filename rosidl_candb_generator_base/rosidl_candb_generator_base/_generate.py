@@ -1,3 +1,17 @@
+# Copyright 2026 Alessandro Biaggi
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 from typing import List
 
 import pathlib
@@ -12,8 +26,10 @@ def generate(
         input_file: pathlib.Path,
         output_dir: pathlib.Path,
 ) -> List[pathlib.Path]:
-    assert package_dir.is_absolute()
-    assert not input_file.is_absolute()
+    if not package_dir.is_absolute():
+        raise ValueError(f"package_dir must be an absolute path, got '{package_dir}'")
+    if input_file.is_absolute():
+        raise ValueError(f"input_file must be relative to package_dir, got '{input_file}'")
 
     abs_input_file = (package_dir / input_file).resolve().absolute()
     if not abs_input_file.is_file():
@@ -35,6 +51,10 @@ def generate(
     for msg in db.messages:
         for signal in msg.signals:
             signal.name = naming_convention.field(msg.name, signal.name)
+        for signal in msg.signals:
+            if signal.multiplexer_signal is not None:
+                signal.multiplexer_signal = naming_convention.field(
+                    msg.name, signal.multiplexer_signal)
     db.refresh()
 
     header_path = output_dir / naming_convention.header_path()

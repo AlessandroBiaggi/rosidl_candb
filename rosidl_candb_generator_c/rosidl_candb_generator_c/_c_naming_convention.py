@@ -1,3 +1,17 @@
+# Copyright 2026 Alessandro Biaggi
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 import re
 import pathlib
 
@@ -96,6 +110,9 @@ class CNamingConvention(NamingConvention):
 
     def cycle_time(self, struct_name: str) -> str:
         return self._const(struct_name, self._idl_naming_convention.cycle_time(struct_name))
+
+    def _assoc(self, struct_name: str, *argv: str) -> str:
+        return '__'.join([struct_name, *argv])
 
     def scale(self, struct_name: str, signal_name: str) -> str:
         return self._assoc(struct_name, self._idl_naming_convention.scale(struct_name, signal_name))

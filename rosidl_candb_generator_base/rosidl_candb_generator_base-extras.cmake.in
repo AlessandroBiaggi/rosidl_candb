@@ -1,13 +1,42 @@
+# Copyright 2026 Alessandro Biaggi
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 # generated from rosidl_candb_generator_base/rosidl_candb_generator_base-extras.cmake
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
+find_package(rosidl_candb_pycommon REQUIRED QUIET)
 
 # use the same type of library
 set(rosidl_candb_generator_base_LIBRARY_TYPE "@rosidl_candb_generator_base_LIBRARY_TYPE@")
 
+# Every module of the package is an input: the entry points are imported from
+# siblings of `__init__.py`, so listing only that file leaves an edit to
+# `_generate.py` without a rebuild. The modules of `rosidl_candb_pycommon` are
+# imported as well, so the list is exported with both, for the generators that
+# import this package in turn to append it to their own inputs.
+file(GLOB rosidl_candb_generator_base_MODULES
+        "${rosidl_candb_generator_base_DIR}/../../../@PYTHON_INSTALL_DIR@/rosidl_candb_generator_base/*.py")
+
+if (NOT rosidl_candb_generator_base_MODULES)
+    message(FATAL_ERROR
+            "No modules found in '${rosidl_candb_generator_base_DIR}/../../../@PYTHON_INSTALL_DIR@/rosidl_candb_generator_base'")
+endif ()
+list(APPEND rosidl_candb_generator_base_MODULES ${rosidl_candb_pycommon_MODULES})
+
 include("${CMAKE_CURRENT_LIST_DIR}/register_base.cmake")
 rosidl_candb_generator_base_extras(
         "${rosidl_candb_generator_base_DIR}/../../../lib/rosidl_candb_generator_base/rosidl_candb_generator_base"
-        "${rosidl_candb_generator_base_DIR}/../../../@PYTHON_INSTALL_DIR@/rosidl_candb_generator_base/__init__.py"
+        "${rosidl_candb_generator_base_MODULES}"
         "${rosidl_candb_generator_base_DIR}/../resource"
 )

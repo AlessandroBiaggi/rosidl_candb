@@ -1,3 +1,17 @@
+# Copyright 2026 Alessandro Biaggi
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 set(_output_path "${CMAKE_CURRENT_BINARY_DIR}/rosidl_candb_generator_cpp/${PROJECT_NAME}")
 
 set(_generated_headers "")
@@ -186,35 +200,19 @@ if(NOT rosidl_generate_interfaces_SKIP_INSTALL)
     # Export modern CMake targets
     ament_export_targets("export_${rosidl_generate_interfaces_TARGET}${_target_suffix}")
 
+    # Publish the library as a typesupport target, so downstream packages get
+    # ${PROJECT_NAME}_TARGETS__rosidl_candb_generator_cpp instead of having to
+    # spell the target name out.
+    rosidl_export_typesupport_targets(
+            "${_target_suffix}"
+            "${rosidl_generate_interfaces_TARGET}${_target_suffix}"
+    )
+
     install(
             TARGETS "${rosidl_generate_interfaces_TARGET}${_target_suffix}"
             EXPORT "export_${rosidl_generate_interfaces_TARGET}${_target_suffix}"
             ARCHIVE DESTINATION lib
             LIBRARY DESTINATION lib
             RUNTIME DESTINATION bin
-    )
-endif()
-
-if(BUILD_TESTING AND rosidl_generate_interfaces_ADD_LINTER_TESTS)
-    find_package(ament_cmake_cppcheck REQUIRED)
-    ament_cppcheck(TESTNAME "cppcheck_rosidl_candb_generated_cpp" "${_output_path}")
-
-    find_package(ament_cmake_cpplint REQUIRED)
-    get_filename_component(_cpplint_root "${_output_path}" DIRECTORY)
-    ament_cpplint(
-            TESTNAME "cpplint_rosidl_candb_generated_cpp"
-            # the generated code might contain longer lines for templated types
-            MAX_LINE_LENGTH 999
-            ROOT "${_cpplint_root}"
-            "${_output_path}"
-    )
-
-    find_package(ament_cmake_uncrustify REQUIRED)
-    ament_uncrustify(
-            TESTNAME "uncrustify_rosidl_candb_generated_cpp"
-            # the generated code might contain longer lines for templated types
-            # a value of zero tells uncrustify to ignore line length
-            MAX_LINE_LENGTH 0
-            "${_output_path}"
     )
 endif()

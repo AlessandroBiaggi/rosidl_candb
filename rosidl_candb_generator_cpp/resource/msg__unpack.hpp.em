@@ -1,3 +1,23 @@
+@# Copyright 2026 Alessandro Biaggi
+@#
+@# Licensed under the Apache License, Version 2.0 (the "License");
+@# you may not use this file except in compliance with the License.
+@# You may obtain a copy of the License at
+@#
+@#     http://www.apache.org/licenses/LICENSE-2.0
+@#
+@# Unless required by applicable law or agreed to in writing, software
+@# distributed under the License is distributed on an "AS IS" BASIS,
+@# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+@# See the License for the specific language governing permissions and
+@# limitations under the License.
+@# Template context - CppNamingConvention, from _generate.generate():
+@#   globals - package_name, relative_input_file, database_name, node_names,
+@#             messages, naming_convention
+@#   locals  - message
+// generated from rosidl_candb_generator_cpp/resource/msg__unpack.hpp.em
+// generated code does not contain a copyright notice
+
 @{
 from rosidl_candb_pycommon import to_snake_case
 
@@ -25,19 +45,21 @@ namespace @(package_name)::@(namespace) {
             std::enable_if_t<(N >= @(length_name)), int> = 0
     ) noexcept {
         struct @(naming_convention.base_struct(message.name)) pkt{};
-        int r = -EINVAL;
 
-        r = @(naming_convention.base_unpack(message.name))(&pkt, src, @(length_name));
+        // The base codec reports zero on success; only pack() returns the length.
+        const int r = @(naming_convention.base_unpack(message.name))(&pkt, src, @(length_name));
+        if (r != 0) {
+            return r < 0 ? r : -EINVAL;
+        }
+
 @[if message.signals]@
-        if (r >= 0) {
 @[  for signal in message.signals]@
 @{      base_field_name = naming_convention.base_field(message.name, signal.name) }@
 @{      field_name = naming_convention.field(message.name, signal.name) }@
 @{      scale = naming_convention.scale(struct_name, signal.name) }@
 @{      offset = naming_convention.offset(struct_name, signal.name) }@
-            dst.@(field_name) = @(scale) * pkt.@(base_field_name) + @(offset);
+        dst.@(field_name) = @(scale) * pkt.@(base_field_name) + @(offset);
 @[  end for]@
-        }
 
 @[end if]@
         return r;

@@ -1,3 +1,17 @@
+# Copyright 2026 Alessandro Biaggi
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 macro(rosidl_candb_generator_cpp_extras BIN GENERATOR_FILES TEMPLATE_DIR)
     find_package(ament_cmake_core QUIET REQUIRED)
 
@@ -10,8 +24,13 @@ macro(rosidl_candb_generator_cpp_extras BIN GENERATOR_FILES TEMPLATE_DIR)
     normalize_path(BIN "${BIN}")
     set(rosidl_candb_generator_cpp_BIN "${BIN}")
 
-    normalize_path(GENERATOR_FILES "${GENERATOR_FILES}")
-    set(rosidl_candb_generator_cpp_GENERATOR_FILES "${GENERATOR_FILES}")
+    # `normalize_path()` rejects lists, so normalize the modules one by one.
+    set(rosidl_candb_generator_cpp_GENERATOR_FILES "")
+    foreach(_rosidl_candb_generator_cpp_file ${GENERATOR_FILES})
+        normalize_path(_rosidl_candb_generator_cpp_file "${_rosidl_candb_generator_cpp_file}")
+        list(APPEND rosidl_candb_generator_cpp_GENERATOR_FILES "${_rosidl_candb_generator_cpp_file}")
+    endforeach()
+    unset(_rosidl_candb_generator_cpp_file)
 
     normalize_path(TEMPLATE_DIR "${TEMPLATE_DIR}")
     set(rosidl_candb_generator_cpp_TEMPLATE_DIR "${TEMPLATE_DIR}")

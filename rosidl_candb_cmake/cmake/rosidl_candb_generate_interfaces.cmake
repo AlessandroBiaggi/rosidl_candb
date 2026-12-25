@@ -1,3 +1,17 @@
+# Copyright 2026 Alessandro Biaggi
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 #
 # Generate code for ROS IDL files using all available generators.
 #
@@ -15,10 +29,17 @@
 #   an action definition.
 #   If an action interface is passed then you must add a depend tag for
 #   'action_msgs' to your package.xml, otherwise this macro will error.
-#   For backward compatibility if an interface file doesn't end in ``.idl`` it
-#   is being passed to ``rosidl_candb_adapter`` to be transformed into
-#   an ``.idl`` file.
+#   Every input is passed to ``rosidl_candb_adapter``, which reads it as a CAN
+#   database and writes the ``.idl`` files from it; the extension of an input
+#   plays no part in how it is handled.
 # :type ARGN: list of strings
+# :param DEPENDENCIES: packages the generated interfaces depend on. Each one is
+#   ``find_package()``d while configuring (a missing package is a fatal error),
+#   exported with ``ament_export_dependencies()``, and its interface
+#   dependencies are recorded in
+#   ``rosidl_generate_interfaces_DEPENDENCY_PACKAGE_NAMES``. 'std_msgs' is
+#   always included and does not need to be repeated.
+# :type DEPENDENCIES: list of strings
 # :param LIBRARY_NAME: the base name of the library, specific generators might
 #   append their own suffix
 # :type LIBRARY_NAME: string
@@ -27,22 +48,20 @@
 # :param SKIP_GROUP_MEMBERSHIP_CHECK: if set, skip enforcing membership in the
 #   rosidl_interface_packages group
 # :type SKIP_GROUP_MEMBERSHIP_CHECK: option
-# :param ADD_LINTER_TESTS: if set lint the interface files using
-#   the ``ament_lint`` package
-# :type ADD_LINTER_TESTS: option
 #
 # @public
 #
 macro(rosidl_candb_generate_interfaces target)
     cmake_parse_arguments(
             _ARG
-            "ADD_LINTER_TESTS;SKIP_INSTALL;SKIP_GROUP_MEMBERSHIP_CHECK;STRICT"
-            "LIBRARY_NAME" "NODE_TUPLES;MESSAGE_TUPLES"
+            "SKIP_INSTALL;SKIP_GROUP_MEMBERSHIP_CHECK;STRICT"
+            "LIBRARY_NAME" "NODE_TUPLES;MESSAGE_TUPLES;DEPENDENCIES"
             ${ARGN}
     )
 
     set(_output_dir "${CMAKE_CURRENT_BINARY_DIR}/rosidl_candb_adapter")
-    set(_dependencies "std_msgs")
+    set(_dependencies "std_msgs" ${_ARG_DEPENDENCIES})
+    list(REMOVE_DUPLICATES _dependencies)
 
     foreach (_dep ${_dependencies})
         find_package("${_dep}" QUIET)
@@ -255,7 +274,23 @@ macro(rosidl_candb_generate_interfaces target)
 
     set(_target_dependencies
             "${rosidl_candb_adapter_TEMPLATE_DIR}/msg.idl.em"
+            "${rosidl_candb_adapter_TEMPLATE_DIR}/msg_stamped.idl.em"
             "${rosidl_candb_adapter_TEMPLATE_DIR}/struct.idl.em"
+            "${rosidl_candb_adapter_TEMPLATE_DIR}/struct__stamped.idl.em"
+            "${rosidl_candb_adapter_TEMPLATE_DIR}/struct__constants.idl.em"
+            ${rosidl_candb_pycommon_MODULES}
+    )
+
+    # The `.idl` files are written by the `rosidl_candb_adapt_interfaces()` call
+    # above, which runs `execute_process()` while configuring — not by a build
+    # rule. Declaring the templates above as configure dependencies is
+    # therefore what makes an edited template regenerate them;
+    # `add_custom_target()` has no command of its own to re-run. The modules of
+    # `rosidl_candb_pycommon` are listed for the same reason: the converter
+    # imports them.
+    set_property(
+            DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+            ${_target_dependencies}
     )
 
     foreach (_dep ${_dependencies})
@@ -341,18 +376,10 @@ macro(rosidl_candb_generate_interfaces target)
             list(APPEND _sig_file_lines "${_db_relpath}:${_sig_message}:${_sig_name}:${_sig_idl_relpath}:${_sig_idl_field}")
         endforeach ()
 
-        foreach (_non_idl_file ${_non_idl_files})
-            get_filename_component(_interface_ns "${_non_idl_file}" DIRECTORY)
-            get_filename_component(_interface_ns "${_interface_ns}" NAME)
-            get_filename_component(_interface_name "${_non_idl_file}" NAME)
+        list(SORT _idl_file_lines)
+        string(REPLACE ";" "\n" _idl_file_lines "${_idl_file_lines}")
 
-            list(APPEND _idl_files_lines "${_interface_ns}/${_interface_name}")
-        endforeach ()
-
-        list(SORT _idl_files_lines)
-        string(REPLACE ";" "\n" _idl_files_lines "${_idl_files_lines}")
-
-        ament_index_register_resource("rosidl_candb_interfaces" CONTENT "${_idl_files_lines}")
+        ament_index_register_resource("rosidl_candb_interfaces" CONTENT "${_idl_file_lines}")
         ament_index_register_resource("rosidl_candb_packets" CONTENT "${_pkt_file_lines}")
         ament_index_register_resource("rosidl_candb_signals" CONTENT "${_sig_file_lines}")
     endif ()
@@ -377,7 +404,6 @@ macro(rosidl_candb_generate_interfaces target)
     set(rosidl_generate_interfaces_DEPENDENCY_PACKAGE_NAMES ${_recursive_dependencies})
     set(rosidl_generate_interfaces_LIBRARY_NAME ${_ARG_LIBRARY_NAME})
     set(rosidl_generate_interfaces_SKIP_INSTALL ${_ARG_SKIP_INSTALL})
-    set(rosidl_generate_interfaces_ADD_LINTER_TESTS ${_ARG_ADD_LINTER_TESTS})
 
     set(rosidl_generate_interfaces_IDL_TUPLES ${_idl_tuples})
     unset(rosidl_generate_interfaces_IDL_FILES)
@@ -398,6 +424,19 @@ macro(rosidl_candb_generate_interfaces target)
     ament_execute_extensions("${_rosidl_extension_point}")
 
     set(_rosidl_candb_extension_point "rosidl_candb_generate_interfaces")
+
+    # Without a registered generator the extension point expands to nothing and
+    # the package silently gets no candb code at all.
+    if (NOT AMENT_EXTENSIONS_${_rosidl_candb_extension_point})
+        message(WARNING
+                "No generator is registered for the extension point "
+                "'${_rosidl_candb_extension_point}': '${PROJECT_NAME}' will not "
+                "get any candb code. Add "
+                "'find_package(rosidl_candb_default_generators REQUIRED)' to its "
+                "CMakeLists.txt to enable the C and C++ generators."
+        )
+    endif ()
+
     ament_execute_extensions("${_rosidl_candb_extension_point}")
 
     if (AMENT_EXTENSIONS_${_obsolete_extension_point})
